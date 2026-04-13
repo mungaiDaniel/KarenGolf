@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f5f5f5; margin: 0; padding: 0; }
+        .container { max-width: 600px; margin: 20px auto; background-color: #ffffff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .header { background-color: #2c3e50; color: #ffffff; padding: 20px; text-align: center; border-radius: 8px 8px 0 0; }
+        .content { padding: 20px; color: #333333; line-height: 1.6; }
+        .footer { text-align: center; color: #888888; font-size: 12px; padding: 20px; border-top: 1px solid #e0e0e0; margin-top: 20px; }
+        .btn { display: inline-block; padding: 12px 30px; background-color: #27ae60; color: #ffffff; text-decoration: none; border-radius: 5px; margin: 20px 0; }
+        .btn:hover { background-color: #229954; }
+        .warning { background-color: #fff3cd; padding: 15px; border-radius: 5px; margin: 15px 0; border-left: 4px solid #ffc107; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>KCC Junior Golf Platform</h1>
+            <p>Parental Consent Request</p>
+        </div>
+        
+        <div class="content">
+            <h2>Hello,</h2>
+            
+            <p>We are pleased to inform you that <strong>{{ student_name }}</strong> has registered on the Karen Country Club (KCC) Junior Golf Platform. To complete the registration and protect your child's privacy (COPPA compliance), we need your parental consent.</p>
+            
+            <p><strong>What is the KCC Junior Golf Platform?</strong></p>
+            <ul>
+                <li>A dedicated platform for junior golfers to track their progress</li>
+                <li>World Handicap System (WHS) integration for accurate handicap calculations</li>
+                <li>Academy management and event coordination</li>
+                <li>Coach evaluations and performance tracking</li>
+            </ul>
+            
+            <div class="warning">
+                <strong>⚠️ Important:</strong> Your child's account will remain inactive until you provide consent. You must approve this request within 7 days, or the account will be purged from our system for privacy protection.
+            </div>
+            
+            <p><strong>📋 To approve this request:</strong></p>
+            <center>
+                <a href="{{ consent_link }}" class="btn">Approve Consent</a>
+            </center>
+            
+            <p>Or copy and paste this link in your browser:</p>
+            <p><code>{{ consent_link }}</code></p>
+            
+            <p><strong>Questions?</strong> Contact us at support@karengolf.co.ke or call +254 (0)20 XXXX XXXX</p>
+        </div>
+        
+        <div class="footer">
+            <p>&copy; 2026 Karen Country Club. All rights reserved.</p>
+            <p>This email is confidential and intended only for {{ parent_email }}.</p>
+        </div>
+    </div>
+</body>
+</html>

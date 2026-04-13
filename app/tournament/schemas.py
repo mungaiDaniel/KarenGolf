@@ -1,0 +1,23 @@
+from marshmallow import Schema, fields, validate
+class TournamentCreateSchema(Schema):
+    name = fields.String(required=True, validate=validate.Length(min=1, max=150))
+    description = fields.String(allow_none=True)
+    start_date = fields.DateTime(required=True)
+    end_date = fields.DateTime(allow_none=True)
+    course_id = fields.UUID(allow_none=True)
+    min_hcp_index = fields.Float(load_default=0.0)
+    max_hcp_index = fields.Float(load_default=54.0)
+    min_level = fields.Integer(load_default=1)
+    max_capacity = fields.Integer(load_default=64)
+class TournamentResponseSchema(Schema):
+    id = fields.UUID()
+    name = fields.String()
+    description = fields.String(allow_none=True)
+    start_date = fields.DateTime()
+    end_date = fields.DateTime(allow_none=True)
+    course_id = fields.UUID(allow_none=True)
+    min_hcp_index = fields.Float()
+    max_hcp_index = fields.Float()
+    min_level = fields.Integer()
+    max_capacity = fields.Integer()
+    is_active = fields.Boolean()

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f5f5f5; margin: 0; padding: 0; }
+        .container { max-width: 600px; margin: 20px auto; background-color: #ffffff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .header { background-color: #27ae60; color: #ffffff; padding: 20px; text-align: center; border-radius: 8px 8px 0 0; }
+        .content { padding: 20px; color: #333333; line-height: 1.6; }
+        .footer { text-align: center; color: #888888; font-size: 12px; padding: 20px; border-top: 1px solid #e0e0e0; margin-top: 20px; }
+        .success { background-color: #d4edda; padding: 15px; border-radius: 5px; margin: 15px 0; border-left: 4px solid #28a745; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>✓ Consent Approved</h1>
+            <p>KCC Junior Golf Platform</p>
+        </div>
+        
+        <div class="content">
+            <h2>Welcome!</h2>
+            
+            <div class="success">
+                <strong>✓ Parental consent has been approved for {{ student_name }}</strong>
+            </div>
+            
+            <p>We are delighted to confirm that your consent has been received and processed. <strong>{{ student_name }}'s account is now fully active!</strong></p>
+            
+            <p><strong>Your child can now:</strong></p>
+            <ul>
+                <li>✓ Submit golf scorecard rounds</li>
+                <li>✓ View their World Handicap System (WHS) handicap index</li>
+                <li>✓ Enrol in academy programs and courses</li>
+                <li>✓ Register for tournaments</li>
+                <li>✓ Participate in events and group activities</li>
+                <li>✓ Receive coach evaluations and feedback</li>
+            </ul>
+            
+            <p><strong>Parent/Guardian Access:</strong></p>
+            <p>As the parent/guardian, you will be able to view your child's:</p>
+            <ul>
+                <li>📊 Scorecard history and handicap progress</li>
+                <li>📅 Enrolled events and academy information</li>
+                <li>⭐ Coach evaluations and performance metrics</li>
+            </ul>
+            
+            <p><strong>Next Steps:</strong></p>
+            <ol>
+                <li>Your child can log in with their credentials at: <a href="https://karengolf.co.ke/login">https://karengolf.co.ke/login</a></li>
+                <li>Complete their profile with golf handicap information</li>
+                <li>Start submitting scorecards to track progress</li>
+            </ol>
+            
+            <p>Thank you for entrusting us with {{ student_name }}'s junior golf development. We look forward to supporting their growth!</p>
+            
+            <p><strong>Questions?</strong> Contact us at support@karengolf.co.ke</p>
+        </div>
+        
+        <div class="footer">
+            <p>&copy; 2026 Karen Country Club. All rights reserved.</p>
+            <p>Your privacy is important to us. This email is confidential and intended only for {{ parent_email }}.</p>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,421 @@
+================================================================================
+  KCC JUNIOR GOLF PLATFORM — MASTER CONTEXT PROMPT FOR VS CODE AI ASSISTANT
+================================================================================
+
+INSTRUCTIONS FOR THE AI:
+Read this entire document before writing a single line of code.
+This is your source of truth for every decision you make in this project.
+Never deviate from the structure, conventions, or rules defined here.
+
+================================================================================
+SECTION 1 — WHAT WE ARE BUILDING
+================================================================================
+
+Project Name : Karen Country Club (KCC) Junior Golf Development Platform
+Location     : Nairobi, Kenya
+Purpose      : A platform for junior golfers, coaches, and parents at the Karen
+               Country Club to track golf performance, manage WHS 2024 handicaps,
+               handle parental consent (COPPA/GDPR-K), schedule events, and
+               communicate securely within the academy.
+
+User Roles (NEVER confuse these):
+  - STUDENT  : Junior golfer. May be under 13, requiring parental consent before
+               any data is collected.
+  - COACH    : Academy coach. Can submit evaluations, manage attendance, view
+               their academy's scorecards.
+  - PARENT   : Guardian. Read-only on chat. Approves/denies consent for children.
+               Can view their child's performance.
+  - ADMIN    : KCC administrator. Full access. Can bulk-import members, view all
+               coach evaluation ratings, manage announcements.
+
+Tech Stack:
+  - Backend  : Python 3.x + Flask (REST API)
+  - Database : PostgreSQL via SQLAlchemy ORM + Flask-Migrate (Alembic)
+  - Auth     : Flask-JWT-Extended (access + refresh tokens)
+  - Mobile   : React Native (this backend serves the mobile app AND a web app)
+  - Other    : Flask-CORS, Flask-Mail, Flask-Limiter, Flask-Caching, Redis,
+               APScheduler, marshmallow, openpyxl, icalendar, sentry-sdk
+
+================================================================================
+SECTION 2 — EXISTING FILES (ALREADY CREATED — DO NOT RECREATE)
+================================================================================
+
+The developer has already created the following. Do not touch or overwrite these
+unless explicitly asked:
+
+  backend/
+  ├── .venv/                  ← virtual environment, never modify
+  ├── config.py               ← already exists, contains DevelopmentConfig
+  ├── main.py                 ← already exists, contains create_app() factory
+  ├── requirements.txt        ← already exists
+  ├── exceptions.py           ← already exists at root level
+  ├── app/
+  │   ├── database/
+  │   │   └── database.py     ← already exists, contains SQLAlchemy `db` instance
+  │   ├── academy/            ← folder exists, may be empty
+  │   ├── auth/               ← folder exists, may be empty
+  │   ├── consent/            ← folder exists, may be empty
+  │   ├── course/             ← folder exists, may be empty
+  │   ├── golf/               ← folder exists, may be empty
+  │   ├── handicap/           ← folder exists, may be empty
+  │   ├── schema/             ← folder exists, may be empty
+  │   ├── scorecard/          ← folder exists, may be empty
+  │   ├── sync/               ← folder exists, may be empty
+  │   ├── user/               ← folder exists, may be empty
+  │   └── utils/              ← folder exists, may be empty
+
+The current main.py already does:
+  - Creates Flask app
+  - Loads DevelopmentConfig from config.py
+  - Initialises db from app.database.database
+  - Initialises JWTManager
+  - Sets up CORS
+  - Calls db.create_all()
+  - Has a placeholder for blueprint registration (line 22, currently empty)
+  - Runs on port 5000 in debug mode
+
+================================================================================
+SECTION 3 — COMPLETE TARGET FOLDER STRUCTURE
+================================================================================
+
+Every module follows the SAME pattern without exception:
+  __init__.py       ← registers the Blueprint
+  model.py          ← SQLAlchemy models (database tables)
+  routes.py         ← URL endpoints (Blueprint routes)
+  controllers.py    ← business logic called by routes
+  schemas.py        ← marshmallow schemas for serialization/validation
+
+Some modules have extra files where needed (engine.py, helpers.py, etc.)
+
+TARGET STRUCTURE:
+
+backend/
+├── .env
+├── .venv/
+├── config.py
+├── requirements.txt
+├── run.py                          ← entry point (if needed separately)
+├── exceptions.py
+├── main.py                         ← app factory (already exists)
+│
+└── app/
+    ├── __init__.py
+    ├── extensions.py               ← single place to init db, jwt, mail, limiter, cache
+    │
+    ├── database/
+    │   └── database.py             ← SQLAlchemy db instance (already exists)
+    │
+    ├── auth/                       ← JWT login, logout, token refresh
+    │   ├── __init__.py
+    │   ├── routes.py               ← POST /auth/login, POST /auth/logout, POST /auth/refresh
+    │   ├── controllers.py          ← token creation, blacklist logic
+    │   └── helpers.py              ← role_required(), consent_required() decorators
+    │
+    ├── user/                       ← user registration, profile management
+    │   ├── __init__.py
+    │   ├── model.py                ← User, Profile (id, full_name, role, dob, kcc_id,
+    │   │                              is_consent_verified, current_hcp_index)
+    │   ├── routes.py               ← POST /user/register, GET/PUT /user/profile
+    │   ├── controllers.py          ← password hashing, age check, role assignment
+    │   └── schemas.py              ← UserSchema, ProfileSchema (marshmallow)
+    │
+    ├── consent/                    ← COPPA / GDPR-K parental consent flow
+    │   ├── __init__.py
+    │   ├── model.py                ← PendingApproval, ParentChildMap
+    │   ├── routes.py               ← POST /consent/request, PUT /consent/approve,
+    │   │                              PUT /consent/deny, GET /consent/pending
+    │   ├── controllers.py          ← VPC state machine (PENDING→APPROVED/REJECTED)
+    │   └── schemas.py
+    │
+    ├── kcc_member/                 ← KCC membership registry (used for VPC verification)
+    │   ├── __init__.py
+    │   ├── model.py                ← KccMember (member_number, full_name, phone, email)
+    │   ├── routes.py               ← GET /kcc-member/verify/<kcc_id>
+    │   └── controllers.py
+    │
+    ├── academy/                    ← academies, coaches, student enrolment
+    │   ├── __init__.py
+    │   ├── model.py                ← Academy, AcademyMember, AcademyCoach
+    │   ├── routes.py               ← CRUD /academy/, POST /academy/enrol
+    │   ├── controllers.py
+    │   └── schemas.py
+    │
+    ├── course/                     ← golf courses, tee sets, holes
+    │   ├── __init__.py
+    │   ├── model.py                ← Course, Tee, Hole
+    │   │                              (Course has many Tees, Tee has 18 Holes)
+    │   │                              (Tee has course_rating, slope_rating, par, color)
+    │   ├── routes.py               ← GET /course/, GET /course/<id>/tees
+    │   ├── controllers.py
+    │   └── schemas.py
+    │
+    ├── scorecard/                  ← round submission, hole-by-hole scores, sync
+    │   ├── __init__.py
+    │   ├── model.py                ← Scorecard, HoleScore
+    │   │                              (Scorecard: student_id, tee_id, gross_score,
+    │   │                               score_differential, played_at, is_verified)
+    │   ├── routes.py               ← POST /scorecard/sync, GET /scorecard/history
+    │   ├── controllers.py          ← calls handicap engine to verify differential
+    │   └── schemas.py
+    │
+    ├── handicap/                   ← WHS 2024 mathematical engine
+    │   ├── __init__.py
+    │   ├── engine.py               ← PURE FUNCTIONS — no Flask imports here:
+    │   │                              calculate_differential(score, tee, pcc)
+    │   │                              calculate_course_handicap(index, tee)
+    │   │                              get_expected_score(hcp_index, holes_remaining)
+    │   │                              calculate_score_differential(gross, holes, index, tee, pcc)
+    │   │                              calculate_handicap_index(differentials[])  # best 8 of 20
+    │   ├── routes.py               ← GET /handicap/<student_id>/index
+    │   └── controllers.py          ← fetch differentials, call engine, update profile
+    │
+    ├── evaluation/                 ← coach assessments (Levels 1–8) + anonymous ratings
+    │   ├── __init__.py
+    │   ├── model.py                ← Evaluation (coach→student, level, technical_metrics JSONB)
+    │   │                              CoachEvaluation (anonymous, author_id, rating, feedback)
+    │   ├── routes.py               ← POST /evaluation/, POST /evaluation/coach-rating
+    │   ├── controllers.py
+    │   └── schemas.py
+    │
+    ├── event/                      ← scheduled events, attendance, calendar sync
+    │   ├── __init__.py
+    │   ├── model.py                ← Event, Attendance, EventRSVP
+    │   ├── routes.py               ← POST /event/, GET /event/, POST /event/<id>/rsvp
+    │   │                              POST /event/<id>/attendance
+    │   ├── controllers.py          ← eligibility check (hcp + level gate for elite events)
+    │   ├── schemas.py
+    │   └── ics_generator.py        ← generates downloadable .ics calendar files
+    │
+    ├── chat/                       ← realtime channels and messages (RBAC enforced)
+    │   ├── __init__.py
+    │   ├── model.py                ← Channel (academy_id, type: ACADEMY|TOURNAMENT)
+    │   │                              Message (channel_id, sender_id, content)
+    │   ├── routes.py               ← GET /chat/channels, POST /chat/message,
+    │   │                              GET /chat/<channel_id>/messages
+    │   ├── controllers.py          ← COACH/STUDENT: read+write. PARENT: read-only only.
+    │   └── schemas.py
+    │
+    ├── tournament/                 ← tournament management and leaderboards
+    │   ├── __init__.py
+    │   ├── model.py                ← Tournament, TournamentEntry, Leaderboard
+    │   ├── routes.py               ← POST /tournament/, GET /tournament/,
+    │   │                              POST /tournament/<id>/enter (with eligibility gate)
+    │   ├── controllers.py          ← hcp index + evaluation level gate logic
+    │   └── schemas.py
+    │
+    ├── announcement/               ← public and internal broadcast feed
+    │   ├── __init__.py
+    │   ├── model.py                ← Announcement (title, body, type, priority, is_public)
+    │   ├── routes.py               ← GET /announcement/ (public), POST /announcement/ (admin)
+    │   ├── controllers.py
+    │   └── schemas.py
+    │
+    ├── admin/                      ← KCC admin tools (bulk import, oversight)
+    │   ├── __init__.py
+    │   ├── routes.py               ← POST /admin/import-roster, GET /admin/coach-ratings
+    │   ├── controllers.py
+    │   ├── ingestion.py            ← openpyxl/pandas Excel parser and validator
+    │   │                              Expected columns: MemberNumber, FullName, Phone, Email
+    │   └── schemas.py
+    │
+    ├── notifications/              ← email notifications via Flask-Mail
+    │   ├── __init__.py
+    │   ├── mailer.py               ← send_consent_request(), send_consent_approved(),
+    │   │                              send_account_purge_warning()
+    │   └── templates/              ← Jinja2 HTML email templates
+    │       ├── consent_request.html
+    │       ├── consent_approved.html
+    │       └── purge_warning.html
+    │
+    ├── jobs/                       ← APScheduler background tasks
+    │   ├── __init__.py
+    │   ├── scheduler.py            ← APScheduler setup and job registration
+    │   ├── consent_cleanup.py      ← daily job: purge unverified minor accounts after 7 days
+    │   └── hcp_recalc.py           ← nightly job: recalculate all student handicap indexes
+    │
+    └── common/                     ← shared utilities imported by ALL other modules
+        ├── errors.py               ← centralised Flask error handlers (400, 401, 403, 404, 500)
+        ├── pagination.py           ← reusable paginate() helper for list endpoints
+        ├── validators.py           ← shared input validators (email, phone, date_of_birth)
+        ├── decorators.py           ← role_required(roles), consent_required decorators
+        └── responses.py            ← success_response(data, status), error_response(msg, status)
+
+================================================================================
+SECTION 4 — CODING CONVENTIONS (FOLLOW THESE EXACTLY)
+================================================================================
+
+1. BLUEPRINT NAMING
+   Every module's __init__.py registers a Blueprint named after the module:
+   Example (user/__init__.py):
+     from flask import Blueprint
+     user_bp = Blueprint('user', __name__, url_prefix='/user')
+     from . import routes
+
+   The blueprint is imported in main.py and registered:
+     from app.user import user_bp
+     app.register_blueprint(user_bp)
+
+2. ROUTE → CONTROLLER PATTERN
+   Routes do NOT contain business logic. They only:
+     - Parse and validate the request (using marshmallow schemas)
+     - Call a controller function
+     - Return the response
+   Controllers do NOT import Flask request/response objects.
+   Controllers receive plain Python arguments and return plain Python dicts or objects.
+
+3. MODEL CONVENTIONS
+   - All primary keys: UUID (use uuid.uuid4 as default)
+   - All tables use: created_at = db.Column(db.DateTime, default=datetime.utcnow)
+   - All foreign keys include ON DELETE CASCADE unless otherwise specified
+   - Use db.relationship() with back_populates, never backref
+
+4. SECURITY — NON-NEGOTIABLE RULES
+   - NEVER expose the author_id of a CoachEvaluation to a COACH.
+     Coaches may only see their aggregate average rating, never individual reviews.
+   - NEVER allow a PARENT role to insert messages into any chat channel.
+   - NEVER collect GPS data, photos, or social data for students where
+     is_consent_verified = False.
+   - ALL routes except /auth/login, /user/register, /announcement/ (public GET),
+     and /kcc-member/verify require a valid JWT access token.
+   - Role checks use the role_required() decorator from common/decorators.py
+
+5. RESPONSES
+   All API responses use a consistent format via common/responses.py:
+   Success:  {"success": true,  "data": {...},    "message": "..."}
+   Error:    {"success": false, "data": null,     "message": "..."}
+
+6. WHS 2024 HANDICAP ENGINE (handicap/engine.py)
+   This file contains ONLY pure Python functions. No Flask. No SQLAlchemy.
+   It is the single source of truth for all handicap math.
+   The scorecard controller calls this engine AFTER a round is submitted to:
+     a) verify the client-sent differential matches the server calculation
+     b) calculate the new handicap index (best 8 of 20 differentials)
+     c) update profiles.current_hcp_index in the database
+   The database DOES NOT have a trigger for handicap math.
+   The API has exclusive authority over WHS calculations.
+
+7. CONSENT / COPPA RULES
+   - Registration always checks date_of_birth
+   - If age < 13: set is_consent_verified = False, create PendingApproval record
+   - The student must provide their guardian's KCC member number during registration
+   - Guardian has 7 days to approve — the consent_cleanup job purges after 7 days
+   - Until approved: student cannot submit scorecards, evaluations, or messages
+
+================================================================================
+SECTION 5 — DATABASE MODELS QUICK REFERENCE
+================================================================================
+
+Core tables and their key fields (not exhaustive, full detail in each model.py):
+
+  profiles          id(uuid,pk), full_name, role, dob, kcc_id(unique),
+                    is_consent_verified(bool,default=False), current_hcp_index(numeric),
+                    created_at
+
+  kcc_members       id(uuid,pk), member_number(unique), full_name, phone, email, is_active
+
+  parent_child_map  parent_id(fk→profiles), child_id(fk→profiles), verified_at
+                    PRIMARY KEY (parent_id, child_id)
+
+  pending_approvals id(uuid,pk), student_id(fk→profiles), guardian_kcc_id(text),
+                    status(PENDING|APPROVED|REJECTED), created_at, updated_at
+                    UNIQUE(student_id, guardian_kcc_id)
+
+  academies         id(uuid,pk), name, location, created_at
+
+  academy_members   academy_id(fk), student_id(fk→profiles)
+  academy_coaches   academy_id(fk), coach_id(fk→profiles)
+
+  courses           id(uuid,pk), name, location_city
+  tees              id(uuid,pk), course_id(fk), color, course_rating, slope_rating, par
+  holes             id(uuid,pk), tee_id(fk), hole_number(1-18), par, stroke_index, yardage
+
+  scorecards        id(uuid,pk), student_id(fk), tee_id(fk), gross_score,
+                    score_differential(numeric), played_at, is_verified(bool)
+  hole_scores       id(uuid,pk), scorecard_id(fk), hole_id(fk), strokes
+
+  evaluations       id(uuid,pk), student_id(fk), coach_id(fk), level(1-8),
+                    technical_metrics(JSONB), remarks, created_at
+
+  coach_evaluations id(uuid,pk), coach_id(fk→profiles), author_id(fk→profiles),
+                    rating(1-5), feedback(text), created_at
+
+  channels          id(uuid,pk), academy_id(fk), name, type(ACADEMY|TOURNAMENT)
+  messages          id(uuid,pk), channel_id(fk), sender_id(fk), content, created_at
+
+  events            id(uuid,pk), academy_id(fk), title, description,
+                    start_time(timestamptz), end_time(timestamptz), created_at
+  attendance        id(uuid,pk), event_id(fk), student_id(fk),
+                    status(PRESENT|ABSENT|EXCUSED), recorded_at
+                    UNIQUE(event_id, student_id)
+  event_rsvps       id(uuid,pk), event_id(fk), student_id(fk), created_at
+                    UNIQUE(event_id, student_id)
+
+  tournaments       id(uuid,pk), academy_id(fk), title, date, required_hcp(numeric),
+                    required_level(int), type(OPEN|ELITE)
+  tournament_entries id(uuid,pk), tournament_id(fk), student_id(fk), created_at
+
+  announcements     id(uuid,pk), author_id(fk→profiles), title, body,
+                    type(Event|System|News), priority(HIGH|NORMAL),
+                    is_public(bool,default=False), created_at
+
+================================================================================
+SECTION 6 — DEVELOPMENT ORDER (FOLLOW THIS SEQUENCE)
+================================================================================
+
+Build in this exact order. Do not skip ahead.
+
+PHASE 1 — Foundation
+  Step 1 : app/extensions.py          ← init db, jwt, cors, mail, limiter, cache, scheduler
+  Step 2 : app/common/responses.py    ← success_response / error_response helpers
+  Step 3 : app/common/errors.py       ← register_error_handlers(app)
+  Step 4 : app/common/decorators.py   ← role_required, consent_required
+  Step 5 : Update main.py             ← import from extensions.py, register all blueprints
+
+PHASE 2 — Identity & Auth
+  Step 6 : app/kcc_member/            ← model, routes, controllers (needed for consent)
+  Step 7 : app/user/                  ← model, routes, controllers, schemas
+  Step 8 : app/auth/                  ← routes, controllers, helpers (JWT login/logout)
+  Step 9 : app/consent/               ← model, routes, controllers, schemas
+
+PHASE 3 — Golf Core
+  Step 10: app/course/                ← model, routes, controllers, schemas
+  Step 11: app/handicap/engine.py     ← pure WHS 2024 math functions (no Flask)
+  Step 12: app/scorecard/             ← model, routes, controllers, schemas
+  Step 13: app/handicap/ (rest)       ← routes, controllers (calls engine.py)
+  Step 14: app/evaluation/            ← model, routes, controllers, schemas
+
+PHASE 4 — Academy Management
+  Step 15: app/academy/               ← model, routes, controllers, schemas
+  Step 16: app/event/                 ← model, routes, controllers, schemas, ics_generator
+  Step 17: app/tournament/            ← model, routes, controllers, schemas
+
+PHASE 5 — Communication
+  Step 18: app/chat/                  ← model, routes, controllers, schemas
+  Step 19: app/announcement/          ← model, routes, controllers, schemas
+  Step 20: app/notifications/         ← mailer.py + email templates
+
+PHASE 6 — Admin & Background Jobs
+  Step 21: app/admin/                 ← routes, controllers, ingestion.py, schemas
+  Step 22: app/jobs/                  ← scheduler.py, consent_cleanup.py, hcp_recalc.py
+
+================================================================================
+SECTION 7 — HOW TO WORK WITH THE DEVELOPER
+================================================================================
+
+- The developer will ask you to build ONE step at a time.
+- When asked to build a step, produce ALL files for that step completely.
+- Never produce partial files. Every file must be production-ready and runnable.
+- Always check: does this file import from a module that hasn't been built yet?
+  If yes, use a comment placeholder and flag it clearly.
+- When creating a model, also write the marshmallow schema in schemas.py.
+- When creating routes, also wire them into the module's __init__.py Blueprint.
+- After each step, remind the developer what the next step is.
+- Never change config.py or main.py unless the developer explicitly asks.
+- Never change database.py — the db instance is already defined there.
+- When in doubt about a field name or relationship, refer back to
+  SECTION 5 — DATABASE MODELS QUICK REFERENCE above.
+
+================================================================================
+END OF MASTER CONTEXT PROMPT
+You are now ready to start. Wait for the developer's first instruction.
+================================================================================
